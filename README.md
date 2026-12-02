@@ -14,13 +14,12 @@ runs on hosts with nothing installed.
 
 ## The repack
 
-- Ships upstream's POSIX shell scripts as they publish; there is
-  nothing to compile. The shell releases are the stable line, the Go
-  rewrite's releases are all pre-releases.
-- Carries one host binary: curl, the only tool outside POSIX and
-  coreutils the scripts call, for `create --compatibility`. The
-  `distrobox-run` launcher puts bin/ ahead of the host's PATH and
-  keeps the caller's working directory.
+- Ships upstream's POSIX shell scripts. The package reports the release tag
+  even when upstream leaves the version strings stale. The shell releases
+  are the stable line, and the Go rewrite's releases are all pre-releases.
+- Carries curl for `create --compatibility` and findmnt for the shared-mount
+  check with Podman and runc. The `distrobox-run` launcher puts the packaged
+  tools ahead of the host's PATH and keeps the caller's working directory.
 - Needs a container manager on PATH: distrobox detects it with
   `command -v`, and the [podman](https://github.com/onelf-pkgs/podman)
   package installs itself as `podman`. `create` mounts the tree's

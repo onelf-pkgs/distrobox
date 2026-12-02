@@ -3,16 +3,6 @@
 #
 #   distrobox-<arch>.onelf
 #
-# Distrobox is upstream's POSIX shell scripts, used as they publish;
-# there is nothing to compile. The tree carries the scripts, their man
-# pages, and two host binaries, the tools outside POSIX and coreutils
-# the scripts call: curl for the `create --compatibility` table, and
-# findmnt for create's podman-with-runc shared-mount check, which it
-# calls once per top-level directory without any guard. The container
-# manager comes from the host PATH, where the podman package installs
-# itself; crun is checked only on podman-with-runc setups and stays the
-# host's business.
-#
 # Bundling and packing go through the checked-in recipe: `onelf
 # build` bundles the library closures and packs in one pass, and
 # strip = true keeps the copied libraries lean.
@@ -51,7 +41,7 @@ release=$(sed -n 's/^release = //p' package.toml)
 # 10080020051. awk reads zero-padded parts, such as the 05 of
 # 1.1.05, as decimal.
 revision=$(echo "$version.$release" | awk -F. '
-    NF != 5 { exit 1 }
+    NF != 5 || $0 ~ /[^0-9.]/ { exit 1 }
     { for (i = 2; i <= 4; i++) if ($i >= 10000) exit 1 }
     { printf "%.0f", $1 * 1e10 + $2 * 1e7 + $3 * 1e4 + $4 * 1e1 + $5 }
 ') || {
@@ -80,12 +70,9 @@ src=$work/distrobox-$version
 
 tree=$work/distrobox
 mkdir -p "$tree/bin" "$tree/share/man/man1"
-for script in "$src"/distrobox "$src"/distrobox-*; do
-    case ${script##*/} in
-    distrobox-*) cp "$script" "$tree/bin/" ;;
-    esac
-done
-cp "$src/distrobox" "$tree/bin/distrobox"
+cp "$src"/distrobox "$src"/distrobox-* "$tree/bin/"
+sed -i "s/^version=\"[0-9][0-9.]*\"\$/version=\"$version\"/" \
+    "$tree/bin/distrobox" "$tree"/bin/distrobox-*
 cp "$src"/man/man1/*.1 "$tree/share/man/man1/"
 cp -p /usr/bin/curl "$tree/bin/curl"
 cp -p /usr/bin/findmnt "$tree/bin/findmnt"
@@ -115,7 +102,7 @@ else
 fi
 
 mkdir -p dist
-export DISTROBOX_VERSION=$version
+export DISTROBOX_VERSION="$version"
 cp onelf.toml "$tree/onelf.toml"
 cat >> "$tree/onelf.toml" <<EOF
 
