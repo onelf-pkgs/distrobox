@@ -55,7 +55,15 @@ for script in distrobox distrobox-create distrobox-init curl; do
         exit 1
     }
 done
-"$packed" version | grep -q "distrobox: $version"
+check_version() {
+    reported=$("$packed" "$@")
+    if [ "$reported" != "distrobox: $version" ]; then
+        printf 'distrobox %s: expected version %s, got %s\n' "$*" "$version" "$reported" >&2
+        exit 1
+    fi
+}
+check_version version
+check_version create --version
 "$packed" create --help > /dev/null
 
 echo "distrobox-$arch: verify, scripts and curl ok"
